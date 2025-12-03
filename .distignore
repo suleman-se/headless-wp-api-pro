@@ -1,0 +1,76 @@
+# WordPress.org Plugin Directory .distignore
+# Files and directories listed here will be excluded from the plugin ZIP
+
+# Version control
+.git
+.gitignore
+.gitattributes
+
+# OS files
+.DS_Store
+Thumbs.db
+._*
+
+# IDE files
+.vscode
+.idea
+*.sublime-project
+*.sublime-workspace
+.project
+.settings
+*.tmproj
+*.esproj
+nbproject
+*.swp
+*.swo
+*~
+
+# Build and development files
+node_modules
+vendor
+composer.json
+composer.lock
+package.json
+package-lock.json
+yarn.lock
+webpack.config.js
+gulpfile.js
+Gruntfile.js
+.babelrc
+.eslintrc
+.stylelintrc
+tsconfig.json
+
+# Testing and CI/CD
+.github
+.gitlab-ci.yml
+.travis.yml
+phpunit.xml
+phpunit.xml.dist
+tests
+test
+.phpcs.xml.dist
+phpcs.xml
+.phpunit.result.cache
+
+# Documentation (keep README.md for GitHub)
+CONTRIBUTING.md
+.editorconfig
+
+# Temporary and log files
+*.log
+*.tmp
+*.bak
+*.cache
+
+# Build directories
+dist
+build
+tmp
+
+# WordPress SVN
+.svn
+.wordpress-org
+
+# Other
+.distignore
