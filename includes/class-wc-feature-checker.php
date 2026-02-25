@@ -21,6 +21,9 @@ class Headless_WP_WC_Feature_Checker {
 	/**
 	 * Check if WooCommerce Store API is available.
 	 *
+	 * Supports WooCommerce 5.0+ including post-8.x versions where
+	 * Automattic\WooCommerce\StoreApi\Server was removed/restructured.
+	 *
 	 * @return bool
 	 */
 	public static function is_store_api_available() {
@@ -28,8 +31,42 @@ class Headless_WP_WC_Feature_Checker {
 			return false;
 		}
 
-		// Check if Store API namespace exists.
-		return class_exists( 'Automattic\WooCommerce\StoreApi\Server' );
+		// Modern WC 8.x+ check: Store API routes are registered under wc/store/v1.
+		// This is the most reliable indicator that the Store API is active.
+		if ( function_exists( 'is_store_api_request' ) ) {
+			return true;
+		}
+
+		// Modern class checks (WC 7.x - 8.x+).
+		if (
+			class_exists( 'Automattic\WooCommerce\StoreApi\StoreApi' ) ||
+			class_exists( 'Automattic\WooCommerce\StoreApi\RoutesController' ) ||
+			class_exists( 'Automattic\WooCommerce\StoreApi\Routes\V1\AbstractRoute' )
+		) {
+			return true;
+		}
+
+		// Legacy fallback for WC 5.x - 6.x.
+		if ( class_exists( 'Automattic\WooCommerce\StoreApi\Server' ) ) {
+			return true;
+		}
+
+		// Last resort: check if the Store API REST namespace is registered.
+		if ( function_exists( 'rest_get_server' ) ) {
+			$server = rest_get_server();
+			if ( $server instanceof WP_REST_Server ) {
+				$routes = $server->get_routes();
+				if ( ! empty( $routes ) ) {
+					foreach ( array_keys( $routes ) as $route ) {
+						if ( strpos( $route, '/wc/store' ) === 0 ) {
+							return true;
+						}
+					}
+				}
+			}
+		}
+
+		return false;
 	}
 
 	/**
@@ -53,6 +90,9 @@ class Headless_WP_WC_Feature_Checker {
 	/**
 	 * Check if Cart/Checkout blocks are available.
 	 *
+	 * The function woocommerce_blocks_initialize() was removed in WC 8.x.
+	 * Use block type registry or class existence checks instead.
+	 *
 	 * @return bool
 	 */
 	public static function are_cart_checkout_blocks_available() {
@@ -60,8 +100,33 @@ class Headless_WP_WC_Feature_Checker {
 			return false;
 		}
 
-		// Check if Cart and Checkout blocks are registered.
-		return function_exists( 'woocommerce_blocks_initialize' );
+		// Modern check: WooCommerce Blocks classes (WC 7.x+).
+		if (
+			class_exists( 'Automattic\WooCommerce\Blocks\Package' ) ||
+			class_exists( 'Automattic\WooCommerce\Blocks\BlockTypesController' )
+		) {
+			return true;
+		}
+
+		// Alternative: check if WooCommerce block types are registered.
+		if ( function_exists( 'WC_Blocks_Utils' ) || class_exists( 'WC_Blocks_Utils' ) ) {
+			return true;
+		}
+
+		// Legacy fallback for older WooCommerce with separate Blocks plugin.
+		if ( function_exists( 'woocommerce_blocks_initialize' ) ) {
+			return true;
+		}
+
+		// Last resort: check block type registry for woocommerce/cart block.
+		if ( function_exists( 'WP_Block_Type_Registry' ) || class_exists( 'WP_Block_Type_Registry' ) ) {
+			$registry = WP_Block_Type_Registry::get_instance();
+			if ( $registry->is_registered( 'woocommerce/cart' ) ) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	/**
